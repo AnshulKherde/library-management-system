@@ -1,0 +1,203 @@
+<div class="user-dashboard">
+  <app-user-navbar></app-user-navbar>
+  
+  <div class="dashboard-content">
+
+    <!-- Statistics Cards -->
+    <div class="stats-grid">
+      <div class="stat-card" [class.active]="activeSection === 'borrowed'" (click)="setActiveSection('borrowed')">
+        <div class="stat-icon">
+          <i class="fas fa-book"></i>
+        </div>
+        <div class="stat-content">
+          <h3>{{ borrowedBooks }} of {{ maxBooksAllowed }}</h3>
+          <p>Currently Borrowed</p>
+          <span class="stat-trend">{{ borrowedBooks > 0 ? 'Active' : 'No books borrowed' }}</span>
+        </div>
+      </div>
+
+      <div class="stat-card" [class.active]="activeSection === 'read'" (click)="setActiveSection('read')">
+        <div class="stat-icon">
+          <i class="fas fa-check-circle"></i>
+        </div>
+        <div class="stat-content">
+          <h3>{{ booksRead }}</h3>
+          <p>Books Read</p>
+          <span class="stat-trend">Total completed</span>
+        </div>
+      </div>
+
+      <div class="stat-card" [class.active]="activeSection === 'available'" (click)="setActiveSection('available')">
+        <div class="stat-icon">
+          <i class="fas fa-plus-circle"></i>
+        </div>
+        <div class="stat-content">
+          <h3>{{ availableSlots }}</h3>
+          <p>Available Slots</p>
+          <span class="stat-trend">{{ availableSlots > 0 ? 'Can borrow more' : 'Limit reached' }}</span>
+        </div>
+      </div>
+
+      <div class="stat-card" [class.active]="activeSection === 'overdue'" (click)="setActiveSection('overdue')">
+        <div class="stat-icon">
+          <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        <div class="stat-content">
+          <h3>{{ overdueBooks }}</h3>
+          <p>Overdue</p>
+          <span class="stat-trend">{{ overdueBooks > 0 ? 'Need to return' : 'All books on time' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Content Section - Shows below based on active selection -->
+    <div class="content-display" *ngIf="activeSection">
+      <!-- Currently Borrowed Section -->
+      <div class="content-section" *ngIf="activeSection === 'borrowed'">
+        <div class="section-header">
+          <h2><i class="fas fa-book"></i> Currently Borrowed Books ({{ borrowedBooks }})</h2>
+        </div>
+        
+        <div class="books-list" *ngIf="currentBorrowedBooks.length > 0; else noBorrowedBooks">
+          <div *ngFor="let transaction of currentBorrowedBooks" class="book-item">
+            <div class="book-info">
+              <h3>{{ transaction.bookTitle }}</h3>
+              <div class="book-details">
+                <span class="detail">Due: {{ formatDate(transaction.dueDate) }}</span>
+                <span class="status-badge" [class.overdue]="isOverdue(transaction.dueDate)" 
+                      [class.due-soon]="!isOverdue(transaction.dueDate) && getDaysUntilDue(transaction.dueDate) <= 3">
+                  {{ isOverdue(transaction.dueDate) ? 'OVERDUE' : 
+                     (getDaysUntilDue(transaction.dueDate) <= 3 ? 'DUE SOON' : 'ON TIME') }}
+                </span>
+              </div>
+            </div>
+            <div class="book-actions">
+              <button class="action-btn renew" (click)="renewBook(transaction)">
+                <i class="fas fa-sync-alt"></i>
+                Renew
+              </button>
+            </div>
+          </div>
+        </div>
+        
+        <ng-template #noBorrowedBooks>
+          <div class="empty-state">
+            <i class="fas fa-book-open"></i>
+            <p>No books currently borrowed</p>
+            <a routerLink="/user/books" class="browse-btn">Browse Books</a>
+          </div>
+        </ng-template>
+      </div>
+
+      <!-- Books Read Section -->
+      <div class="content-section" *ngIf="activeSection === 'read'">
+        <div class="section-header">
+          <h2><i class="fas fa-check-circle"></i> Books You've Read ({{ booksRead }})</h2>
+        </div>
+        
+        <div class="books-list" *ngIf="readBooks.length > 0; else noReadBooks">
+          <div *ngFor="let transaction of readBooks.slice(0, 3)" class="book-item">
+            <div class="book-info">
+              <h3>{{ transaction.bookTitle }}</h3>
+              <div class="book-details">
+                <span class="detail">Read on: {{ formatDate(transaction.returnDate || '') }}</span>
+                <span class="status-badge completed">
+                  COMPLETED
+                </span>
+              </div>
+            </div>
+            <div class="book-actions">
+              <button class="action-btn view" routerLink="/user/books">
+                <i class="fas fa-book"></i>
+                Read Again
+              </button>
+            </div>
+          </div>
+        </div>
+        
+        <ng-template #noReadBooks>
+          <div class="empty-state">
+            <i class="fas fa-bookmark"></i>
+            <p>You haven't read any books yet</p>
+            <a routerLink="/user/books" class="browse-btn">Start Reading</a>
+          </div>
+        </ng-template>
+      </div>
+
+      <!-- Available Books Section -->
+      <div class="content-section" *ngIf="activeSection === 'available'">
+        <div class="section-header">
+          <h2><i class="fas fa-plus-circle"></i> Available Books ({{ availableSlots }} slots available)</h2>
+        </div>
+        
+        <div class="books-list" *ngIf="availableBooks.length > 0; else noAvailableBooks">
+          <div *ngFor="let book of availableBooks" class="book-item">
+            <div class="book-info">
+              <h3>{{ book.title }}</h3>
+              <div class="book-details">
+                <span class="detail">by {{ book.author }} • {{ book.type }}</span>
+                <span class="status-badge available">
+                  AVAILABLE
+                </span>
+              </div>
+            </div>
+            <div class="book-actions">
+              <button class="action-btn borrow" (click)="borrowBook(book)">
+                <i class="fas fa-bookmark"></i>
+                Borrow
+              </button>
+            </div>
+          </div>
+        </div>
+        
+        <ng-template #noAvailableBooks>
+          <div class="empty-state">
+            <i class="fas fa-book"></i>
+            <p>No books available at the moment</p>
+          </div>
+        </ng-template>
+
+        <div class="view-all-container">
+          <a routerLink="/user/books" class="view-all-btn">
+            <i class="fas fa-search"></i>
+            Browse All Books
+          </a>
+        </div>
+      </div>
+
+      <!-- Overdue Books Section -->
+      <div class="content-section" *ngIf="activeSection === 'overdue'">
+        <div class="section-header">
+          <h2><i class="fas fa-exclamation-triangle"></i> Overdue Books ({{ overdueBooks }})</h2>
+        </div>
+        
+        <div class="books-list" *ngIf="overdueBooksList.length > 0; else noOverdueBooks">
+          <div *ngFor="let transaction of overdueBooksList" class="book-item">
+            <div class="book-info">
+              <h3>{{ transaction.bookTitle }}</h3>
+              <div class="book-details">
+                <span class="detail">Due: {{ formatDate(transaction.dueDate) }}</span>
+                <span class="status-badge overdue">
+                  OVERDUE
+                </span>
+              </div>
+            </div>
+            <div class="book-actions">
+              <button class="action-btn return" (click)="renewBook(transaction)">
+                <i class="fas fa-undo"></i>
+                Return
+              </button>
+            </div>
+          </div>
+        </div>
+        
+        <ng-template #noOverdueBooks>
+          <div class="empty-state">
+            <i class="fas fa-check-circle"></i>
+            <p>No overdue books. Great job!</p>
+          </div>
+        </ng-template>
+      </div>
+    </div>
+  </div>
+</div>

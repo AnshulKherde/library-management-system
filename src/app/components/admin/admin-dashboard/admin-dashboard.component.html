@@ -1,0 +1,373 @@
+<div class="admin-dashboard">
+    <app-admin-navbar></app-admin-navbar>
+    
+    <div class="dashboard-content">
+        <!-- Statistics Cards -->
+        <div class="stats-grid">
+            <div class="stat-card" [class.active]="activeTab === 'books'" (click)="setActiveTab('books')">
+                <div class="stat-icon">
+                    <i class="fas fa-book"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>{{books.length}}</h3>
+                    <p>Total Books</p>
+                    <span class="stat-trend">+{{newBooksThisWeek}} this week</span>
+                </div>
+            </div>
+            
+            <div class="stat-card" [class.active]="activeTab === 'users'" (click)="setActiveTab('users')">
+                <div class="stat-icon">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>{{users.length}}</h3>
+                    <p>Total Users</p>
+                    <span class="stat-trend">+{{newUsersToday}} today</span>
+                </div>
+            </div>
+            
+            <div class="stat-card" [class.active]="activeTab === 'transactions'" (click)="setActiveTab('transactions')">
+                <div class="stat-icon">
+                    <i class="fas fa-exchange-alt"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>{{transactions.length}}</h3>
+                    <p>Active Transactions</p>
+                    <span class="stat-trend">{{getOngoingTransactions()}} ongoing</span>
+                </div>
+            </div>
+            
+            <div class="stat-card" [class.active]="activeTab === 'returns'" (click)="setActiveTab('returns')">
+                <div class="stat-icon">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>{{pendingReturns.length}}</h3>
+                    <p>Pending Returns</p>
+                    <span class="stat-trend">{{getOverdueReturns()}} overdue</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Box -->
+        <div class="main-content-box">
+            <!-- Header with Title and Search -->
+            <div class="section-header">
+                <h2>
+                    <span *ngIf="activeTab === 'books'">Books Management</span>
+                    <span *ngIf="activeTab === 'users'">Users Management</span>
+                    <span *ngIf="activeTab === 'transactions'">Active Transactions</span>
+                    <span *ngIf="activeTab === 'returns'">Pending Returns</span>
+                </h2>
+                <div class="header-actions">
+                    <button *ngIf="activeTab === 'books'" class="add-btn" (click)="openAddBookModal()">
+                        <i class="fas fa-plus"></i>
+                        Add New Book
+                    </button>
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" [placeholder]="getSearchPlaceholder()" [(ngModel)]="searchQuery" (input)="onSearch()">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Books Content -->
+            <div class="content-section" *ngIf="activeTab === 'books'">
+                <div class="books-list">
+                    <div class="book-item" *ngFor="let book of filteredBooks" (click)="openBookDetails(book)">
+                        <div class="book-cover">
+                            <i class="fas fa-book"></i>
+                        </div>
+                        <div class="book-details">
+                            <h4>{{book.title}}</h4>
+                            <p class="book-author">{{book.author}}</p>
+                            <span class="book-type">{{book.type}}</span>
+                            <span class="book-copies">Copies: {{book.copies}}</span>
+                            <span class="book-status" [class.available]="book.copies > 0" [class.unavailable]="book.copies === 0">
+                                {{book.copies > 0 ? 'Available' : 'Unavailable'}}
+                            </span>
+                        </div>
+                        <div class="book-actions">
+                            <button class="action-btn edit" (click)="openEditBookModal(book, $event)">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="action-btn delete" (click)="deleteBook(book, $event)">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="empty-state" *ngIf="filteredBooks.length === 0">
+                        <i class="fas fa-book-open"></i>
+                        <p>No books found</p>
+                        <span *ngIf="searchQuery">Try adjusting your search terms</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Users Content -->
+            <div class="content-section" *ngIf="activeTab === 'users'">
+                <div class="users-list">
+                    <div class="user-item" *ngFor="let user of filteredUsers" (click)="openUserDetails(user)">
+                        <div class="user-avatar">
+                            {{user.name.charAt(0)}}
+                        </div>
+                        <div class="user-details">
+                            <h4>{{user.name}}</h4>
+                            <p class="user-email">{{user.email}}</p>
+                            <div class="user-status">
+                                <span class="status-badge" [class.active]="user.active" 
+                                      [class.inactive]="!user.active">
+                                    {{user.active ? 'Active' : 'Inactive'}}
+                                </span>
+                                <span class="join-date">Joined: {{user.joinDate}}</span>
+                            </div>
+                            <div class="user-books">
+                                <span class="books-count">Books: {{user.currentBooks}}/{{user.totalBooks}}</span>
+                                <div class="books-progress">
+                                    <div class="progress-bar">
+                                        <div class="progress-fill" [style.width]="(user.currentBooks/user.totalBooks)*100 + '%'"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="empty-state" *ngIf="filteredUsers.length === 0">
+                        <i class="fas fa-users"></i>
+                        <p>No users found</p>
+                        <span *ngIf="searchQuery">Try adjusting your search terms</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Transactions Content -->
+            <div class="content-section" *ngIf="activeTab === 'transactions'">
+                <div class="transactions-list">
+                    <div class="transaction-item" *ngFor="let transaction of filteredTransactions">
+                        <div class="transaction-icon">
+                            <i class="fas fa-exchange-alt"></i>
+                        </div>
+                        <div class="transaction-details">
+                            <h4>{{transaction.userName}} borrowed "{{transaction.bookTitle}}"</h4>
+                            <p>Borrowed: {{transaction.borrowDate}} | Due: {{transaction.dueDate}}</p>
+                            <span class="transaction-status" [class.overdue]="transaction.overdue">
+                                {{transaction.overdue ? 'Overdue' : 'Active'}}
+                            </span>
+                        </div>
+                        <div class="transaction-actions">
+                            <button class="action-btn return" (click)="markReturned(transaction, $event)">
+                                <i class="fas fa-check"></i>
+                                Mark Returned
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="empty-state" *ngIf="filteredTransactions.length === 0">
+                        <i class="fas fa-exchange-alt"></i>
+                        <p>No transactions found</p>
+                        <span *ngIf="searchQuery">Try adjusting your search terms</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Returns Content -->
+            <div class="content-section" *ngIf="activeTab === 'returns'">
+                <div class="returns-list">
+                    <div class="return-item" *ngFor="let return of filteredReturns">
+                        <div class="return-icon">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="return-details">
+                            <h4>{{return.userName}} - "{{return.bookTitle}}"</h4>
+                            <p>Due Date: {{return.dueDate}}</p>
+                            <span class="return-status" [class.overdue]="return.overdue">
+                                {{return.overdue ? 'OVERDUE' : 'DUE SOON'}}
+                            </span>
+                            <span class="days-left" *ngIf="!return.overdue">
+                                {{return.daysLeft}} days left
+                            </span>
+                            <span class="days-overdue" *ngIf="return.overdue">
+                                {{return.daysOverdue}} days overdue
+                            </span>
+                        </div>
+                        <div class="return-actions">
+                            <button class="action-btn notify" (click)="notifyUser(return, $event)">
+                                <i class="fas fa-bell"></i>
+                                Notify
+                            </button>
+                            <button class="action-btn extend" (click)="openExtendDateModal(return, $event)">
+                                <i class="fas fa-calendar-plus"></i>
+                                Extend
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="empty-state" *ngIf="filteredReturns.length === 0">
+                        <i class="fas fa-clock"></i>
+                        <p>No pending returns</p>
+                        <span *ngIf="searchQuery">Try adjusting your search terms</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <!-- Add/Edit Book Modal -->
+    <div class="modal-backdrop" *ngIf="showBookModal" (click)="closeModal($event)">
+  <div class="modal" (click)="$event.stopPropagation()">
+            <div class="modal-header">
+                <h3>{{isEditingBook ? 'Edit Book' : 'Add New Book'}}</h3>
+                <button class="modal-close" (click)="closeModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form #bookForm="ngForm" (ngSubmit)="saveBook()">
+                    <div class="form-group">
+                        <label for="title">Book Title</label>
+                        <input type="text" id="title" name="title" [(ngModel)]="currentBook.title" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="author">Author</label>
+                        <input type="text" id="author" name="author" [(ngModel)]="currentBook.author" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="type">Category</label>
+                        <select id="type" name="type" [(ngModel)]="currentBook.type" required>
+                            <option value="">Select Category</option>
+                            <option value="History">History</option>
+                            <option value="Science">Science</option>
+                            <option value="Literature">Literature</option>
+                            <option value="Technology">Technology</option>
+                            <option value="Mathematics">Mathematics</option>
+                            <option value="Philosophy">Philosophy</option>
+                            <option value="Art">Art</option>
+                            <option value="Business">Business</option>
+                            <option value="Health">Health</option>
+                            <option value="Travel">Travel</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="copies">Number of Copies</label>
+                        <input type="number" id="copies" name="copies" [(ngModel)]="currentBook.copies" min="1" required>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn-cancel" (click)="closeModal()">Cancel</button>
+                        <button type="submit" class="btn-save" [disabled]="!bookForm.valid">Save</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Extend Date Modal -->
+    <div class="modal-backdrop" *ngIf="showExtendDateModal" (click)="closeModal($event)">
+  <div class="modal" (click)="$event.stopPropagation()">
+            <div class="modal-header">
+                <h3>Extend Due Date</h3>
+                <button class="modal-close" (click)="closeModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form #extendForm="ngForm" (ngSubmit)="extendDueDate()">
+                    <div class="form-group">
+                        <label for="newDueDate">New Due Date</label>
+                        <input type="date" id="newDueDate" name="newDueDate" [(ngModel)]="newDueDate" required [min]="minDate">
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn-cancel" (click)="closeModal()">Cancel</button>
+                        <button type="submit" class="btn-save" [disabled]="!extendForm.valid">Extend</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Details Modal -->
+    <div class="modal-backdrop" *ngIf="showDetailsModal" (click)="closeModal($event)">
+  <div class="modal modal-lg" (click)="$event.stopPropagation()">
+            <div class="modal-header">
+                <h3>Details</h3>
+                <button class="modal-close" (click)="closeModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div *ngIf="selectedItem && activeTab === 'books'" class="details-content">
+                    <div class="details-header">
+                        <div class="details-cover">
+                            <i class="fas fa-book"></i>
+                        </div>
+                        <div class="details-title">
+                            <h2>{{selectedItem.title}}</h2>
+                            <p class="details-subtitle">by {{selectedItem.author}}</p>
+                        </div>
+                    </div>
+                    <div class="details-info">
+                        <div class="info-item">
+                            <span class="info-label">Category:</span>
+                            <span class="info-value">{{selectedItem.type}}</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Available Copies:</span>
+                            <span class="info-value">{{selectedItem.copies}}</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Status:</span>
+                            <span class="info-value" [class.available]="selectedItem.copies > 0" [class.unavailable]="selectedItem.copies === 0">
+                                {{selectedItem.copies > 0 ? 'Available' : 'Unavailable'}}
+                            </span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Added Date:</span>
+                            <span class="info-value">March 15, 2024</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div *ngIf="selectedItem && activeTab === 'users'" class="details-content">
+                    <div class="details-header">
+                        <div class="details-avatar">
+                            {{selectedItem.name.charAt(0)}}
+                        </div>
+                        <div class="details-title">
+                            <h2>{{selectedItem.name}}</h2>
+                            <p class="details-subtitle">{{selectedItem.email}}</p>
+                        </div>
+                    </div>
+                    <div class="details-info">
+                        <div class="info-item">
+                            <span class="info-label">Status:</span>
+                            <span class="info-value" [class.active]="selectedItem.active" [class.inactive]="!selectedItem.active">
+                                {{selectedItem.active ? 'Active' : 'Inactive'}}
+                            </span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Joined Date:</span>
+                            <span class="info-value">{{selectedItem.joinDate}}</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Books Borrowed:</span>
+                            <span class="info-value">{{selectedItem.totalBooks}} total, {{selectedItem.currentBooks}} current</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Member Since:</span>
+                            <span class="info-value">3 months</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div class="toast" [class.show]="showToast">
+        <div class="toast-content">
+            <i class="fas fa-bell"></i>
+            <span>{{toastMessage}}</span>
+        </div>
+    </div>
+</div>

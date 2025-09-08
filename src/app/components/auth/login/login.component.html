@@ -1,0 +1,77 @@
+<div class="login-container">
+    <div class="login-content">
+        <div class="image-section">
+            <div class="image-overlay">
+                <div class="book-logo">
+                    <i class="fas fa-book-open"></i>
+                </div>
+                <div class="book-quote">
+                    <p>"Books are the quietest and most constant of friends; they are the most accessible and wisest of counselors, and the most patient of teachers."</p>
+                    <span>- Charles W. Eliot</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="form-section">
+            <div class="logo">
+                <h1>Library<span>Hub</span></h1>
+            </div>
+            
+            <div class="toggle-login">
+                <div class="slider" [class.admin-active]="isAdminLogin"></div>
+                <div class="toggle-btn" [class.active]="!isAdminLogin" (click)="setUserLogin()">User Login</div>
+                <div class="toggle-btn" [class.active]="isAdminLogin" (click)="setAdminLogin()">Admin Login</div>
+            </div>
+            
+            <div class="form-box">
+                <div class="form-title">
+                    <h2>{{ isAdminLogin ? 'Admin Login' : 'User Login' }}</h2>
+                    <p>{{ isAdminLogin ? 'Access library management system' : 'Access your personal library account' }}</p>
+                </div>
+                
+                <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+                    <div class="input-group">
+                        <label for="email">Email Address</label>
+                        <div class="input-box">
+                            <input type="text" id="email" formControlName="email" placeholder="Enter your email address">
+                            <i class="fas fa-envelope"></i>
+                        </div>
+                        <div *ngIf="submitted && f['email'].errors" class="validation-error">
+                            <div *ngIf="f['email'].errors['required']">Email is required</div>
+                            <div *ngIf="f['email'].errors['email']">Please enter a valid email address</div>
+                        </div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="password">Password</label>
+                        <div class="input-box">
+                            <input type="password" id="password" formControlName="password" placeholder="Enter your password">
+                            <i class="fas fa-lock"></i>
+                        </div>
+                        <div *ngIf="submitted && f['password'].errors" class="validation-error">
+                            <div *ngIf="f['password'].errors['required']">Password is required</div>
+                            <div *ngIf="f['password'].errors['minlength']">Password must be at least 6 characters</div>
+                        </div>
+                    </div>
+                    
+                    <div class="options">
+                        <div class="remember">
+                            <input type="checkbox" id="remember">
+                            <label for="remember">Remember me</label>
+                        </div>
+                        <a href="#" class="forgot-password">Forgot Password?</a>
+                    </div>
+                    
+                    <button type="submit" class="login-btn" [disabled]="loading">
+                        <span *ngIf="loading" class="spinner"></span>
+                        {{ isAdminLogin ? 'Login as Admin' : 'Login as User' }}
+                    </button>
+                </form>
+                
+                <div class="register-link">
+                    <p>{{ isAdminLogin ? 'New admin?' : 'Don\'t have an account?' }} <a routerLink="/register">Register now</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

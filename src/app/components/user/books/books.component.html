@@ -1,0 +1,79 @@
+<div class="books-page">
+  <app-user-navbar></app-user-navbar>
+  
+  <div class="page-content">
+
+    
+    <!-- Search and Filter Section -->
+    <div class="filters-section">
+      <div class="search-box">
+        <i class="fas fa-search"></i>
+        <input 
+          type="text" 
+          placeholder="Search books by title, author, or category..." 
+          [(ngModel)]="searchQuery" 
+          (input)="onSearch()">
+      </div>
+      
+      <div class="category-filter">
+        <label>Filter by Category:</label>
+        <select [(ngModel)]="selectedCategory" (change)="onCategoryChange()">
+          <option *ngFor="let category of categories" [value]="category">
+            {{ category === 'all' ? 'All Categories' : category }}
+          </option>
+        </select>
+      </div>
+    </div>
+    
+    <!-- Books Grid -->
+    <div class="books-grid">
+      <div *ngFor="let book of filteredBooks" class="book-card">
+        <div class="book-header">
+          <h2 class="book-title">{{ book.title }}</h2>
+          <span class="availability-badge" [class.available]="book.available" [class.unavailable]="!book.available">
+            {{ book.available ? 'Available' : 'Not Available' }}
+          </span>
+        </div>
+        
+        <p class="book-author">by {{ book.author }}</p>
+        
+        <p class="book-description">{{ book.description }}</p>
+        
+        <div class="book-details">
+          <div class="detail-item">
+            <span class="detail-label">Category:</span>
+            <span class="detail-value">{{ book.type }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Available:</span>
+            <span class="detail-value">{{ book.copies }} {{ book.copies === 1 ? 'copy' : 'copies' }}</span>
+          </div>
+        </div>
+        
+        <div class="book-actions">
+          <button 
+            *ngIf="book.available && book.copies > 0" 
+            class="borrow-btn"
+            (click)="borrowBook(book)">
+            <i class="fas fa-bookmark"></i>
+            Borrow Book
+          </button>
+          <button 
+            *ngIf="!book.available || book.copies === 0" 
+            class="not-available-btn" 
+            disabled>
+            <i class="fas fa-ban"></i>
+            Not Available
+          </button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Empty State -->
+    <div *ngIf="filteredBooks.length === 0" class="empty-state">
+      <i class="fas fa-book-open"></i>
+      <h3>No books found</h3>
+      <p>Try adjusting your search terms or filters</p>
+    </div>
+  </div>
+</div>
